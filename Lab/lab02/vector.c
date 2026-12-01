@@ -57,28 +57,26 @@ vector_t *vector_new() {
     /* Declare what this function will return */
     vector_t *retval;
 
-    /* First, we need to allocate memory on the heap for the struct */
-    retval = /* YOUR CODE HERE */
+    /* 在 heap 上分配内存 */
+    retval = malloc(sizeof(vector_t));
 
-    /* Check our return value to make sure we got memory */
-    if (/* YOUR CODE HERE */) {
+    /* 检查内存是否分配成功 */
+    if (retval == NULL) {
         allocation_failed();
     }
 
-    /* Now we need to initialize our data.
-       Since retval->data should be able to dynamically grow,
-       what do you need to do? */
-    retval->size = /* YOUR CODE HERE */;
-    retval->data = /* YOUR CODE HERE */;
+    /* Initialize attributes */
+    retval->size = 1;
+    retval->data = malloc(sizeof(int));
 
-    /* Check the data attribute of our vector to make sure we got memory */
-    if (/* YOUR CODE HERE */) {
-        free(retval);				//Why is this line necessary?
+    /* 检查 data 的内存是否分配成功 */
+    if (retval->data == NULL) {
+        free(retval); // 结构体已经占了内存，如果 data 分配内存失败了，必须把结构体退还，避免泄漏
         allocation_failed();
     }
 
-    /* Complete the initialization by setting the single component to zero */
-    /* YOUR CODE HERE */ = 0;
+    /* 第一个元素初始化为 0 */
+    retval->data[0] = 0; // 相当于 *(retval->data + 0)
 
     /* and return... */
     return retval;
@@ -96,8 +94,8 @@ int vector_get(vector_t *v, size_t loc) {
     /* If the requested location is higher than we have allocated, return 0.
      * Otherwise, return what is in the passed location.
      */
-    if (loc < /* YOUR CODE HERE */) {
-        return /* YOUR CODE HERE */;
+    if (loc < v->size) {
+        return v->data[loc];
     } else {
         return 0;
     }
@@ -106,7 +104,10 @@ int vector_get(vector_t *v, size_t loc) {
 /* Free up the memory allocated for the passed vector.
    Remember, you need to free up ALL the memory that was allocated. */
 void vector_delete(vector_t *v) {
-    /* YOUR SOLUTION HERE */
+    if (v != NULL) {
+        free(v->data); // 1. 先释放内部的动态 int 数组
+        free(v);       // 2. 再释放 vector_t 结构体本身
+    }
 }
 
 /* Set a value in the vector. If the extra memory allocation fails, call
@@ -115,6 +116,24 @@ void vector_set(vector_t *v, size_t loc, int value) {
     /* What do you need to do if the location is greater than the size we have
      * allocated?  Remember that unset locations should contain a value of 0.
      */
+    if (v == NULL) {
+        allocation_failed();
+    }
 
-    /* YOUR SOLUTION HERE */
+    if (loc >= v->size) {
+        size_t new_size = loc + 1; // 至少要能装下下标为 loc 的元素
+        int * new_data = realloc(v->data, new_size * sizeof(int));
+
+        if(new_data == NULL) {
+            allocation_failed();
+        }
+        v->data = new_data;
+
+        /* 把分配的内存的随机值重置为 0 */
+        for (size_t i = v->size; i < new_size; i++) {
+            v->data[i] = 0;
+        }
+        v->size = new_size;
+    }
+    v->data[loc] = value;
 }
